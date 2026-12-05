@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treino de xadrez</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Libre+Franklin:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm coach sitting beside you at the board
+   IDEA: a walnut tournament board on green club felt, with the coach's notecards
+   PICTURE: the live board itself, two arrows marking the best moves
+   COLOUR and TYPE: felt green, walnut and maple squares, lime and sky arrows; Outfit + Libre Franklin
+   BACKGROUND: night club room, soft jade and teal glows, faint checker texture fading down
+   LAYOUT: board first and large, coach panel beside it; stacked under 860px */
+:root{color-scheme:dark;--bg:#071a16;--panel:rgba(255,255,255,.06);--line:rgba(190,240,215,.16);--ink:#eef7f2;--mute:#a9c3b7;--g:#9be15d;--b:#68c4f7;--warn:#f3b34c;--bad:#ff8574}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip;background:
+ radial-gradient(60vw 50vw at 12% 8%,rgba(46,160,110,.35),transparent 60%),
+ radial-gradient(50vw 45vw at 95% 20%,rgba(30,120,150,.30),transparent 60%),
+ radial-gradient(70vw 50vw at 40% 110%,rgba(201,140,70,.22),transparent 60%),
+ linear-gradient(160deg,#08201b 0%,#06130f 55%,#0a1c1f 100%) fixed;background-color:var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:repeating-conic-gradient(rgba(255,255,255,.035) 0 25%,transparent 0 50%) 0 0/88px 88px;
+ -webkit-mask:radial-gradient(120% 90% at 50% 0%,#000 20%,transparent 75%);mask:radial-gradient(120% 90% at 50% 0%,#000 20%,transparent 75%)}
+body::after{content:"";position:fixed;width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(155,225,93,.16),transparent 65%);filter:blur(10px);animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(55vw,40vh)}}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{max-width:1200px;margin:0 auto;padding:22px max(4vw,14px) 8px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+.top h1{font-size:clamp(30px,4.4vw,46px);letter-spacing:-.01em;background:linear-gradient(90deg,#f2fbf5,#b9ecc6);-webkit-background-clip:text;background-clip:text;color:transparent}.top p{margin:0;color:var(--mute);max-width:60ch}
+.wrap{max-width:1200px;margin:0 auto;padding:10px max(4vw,14px) 40px;display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.frame{position:relative;background:linear-gradient(145deg,var(--f1),var(--f2));padding:clamp(8px,1.6vw,14px);border-radius:14px;box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06),0 0 80px rgba(201,140,70,.18),inset 0 1px 0 rgba(255,255,255,.2)}
+.board{position:relative;aspect-ratio:1;box-shadow:0 0 0 2px rgba(0,0,0,.35);display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);container-type:inline-size;border-radius:3px;overflow:hidden;user-select:none;touch-action:manipulation}
+.sq{position:relative;border:0;padding:0;margin:0;display:grid;place-items:center;cursor:pointer}
+.l{background:var(--sl)}
+.d{background:var(--sd)}
+.sq.last::before,.sq.sel::before{content:"";position:absolute;inset:0;background:rgba(250,220,70,.42)}
+.sq.sel::before{background:rgba(130,215,80,.55)}
+.sq.chk::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#ff4b3acc 0,#e5302066 45%,transparent 72%)}
+.sq.t::after{content:"";position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(25,45,25,.35);z-index:3}
+.sq.tc::after{width:86%;height:86%;background:none;border:.9cqw solid rgba(25,45,25,.38)}
+.sq:hover{filter:brightness(1.06)}
+.pc{position:relative;z-index:2;width:92%;height:92%;pointer-events:none;filter:drop-shadow(0 .45cqw .35cqw rgba(0,0,0,.38))}
+.pop{animation:pop .28s ease-out}@keyframes pop{from{transform:scale(.82);opacity:.5}}
+.nm{position:absolute;z-index:1;font:600 1.65cqw/1 "Libre Franklin",sans-serif;letter-spacing:.02em;pointer-events:none}
+.l .nm,.l .co{color:var(--nl)}.d .nm,.d .co{color:var(--nd)}
+.co{position:absolute;font:600 2.2cqw/1 "Libre Franklin",sans-serif;pointer-events:none}
+.co.f{right:5%;bottom:4%}.co.r{left:5%;top:5%}
+.frame,.board,.th{--f1:#7a4e2d;--f2:#3a2213;--sl:#efd9b4;--sd:#ac7a52;--nl:rgba(120,80,45,.5);--nd:rgba(255,238,210,.55)}
+[data-t=torneio]{--f1:#4d5f37;--f2:#25301b;--sl:#ebecd0;--sd:#739552;--nl:rgba(80,100,50,.55);--nd:rgba(240,245,220,.6)}
+[data-t=oceano]{--f1:#2f4f6b;--f2:#14263a;--sl:#e3ecf2;--sd:#5f8fb4;--nl:rgba(60,95,125,.5);--nd:rgba(235,245,255,.6)}
+[data-t=ardosia]{--f1:#4a5359;--f2:#22282c;--sl:#d9dde0;--sd:#7d8890;--nl:rgba(70,80,90,.5);--nd:rgba(240,244,247,.6)}
+[data-t=ametista]{--f1:#55406d;--f2:#271b36;--sl:#ece3f2;--sd:#8a6fa8;--nl:rgba(100,75,130,.5);--nd:rgba(245,238,252,.6)}
+.themes{display:flex;gap:8px;align-items:center;min-height:44px}
+.th{width:40px;height:40px;padding:0;border-radius:10px;border:2px solid transparent;cursor:pointer;overflow:hidden;background:conic-gradient(var(--sd) 0 25%,var(--sl) 0 50%,var(--sd) 0 75%,var(--sl) 0);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.th[aria-pressed=true]{border-color:#eef7f2;box-shadow:0 0 0 3px rgba(155,225,93,.6)}
+#arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bar{height:12px;border-radius:6px;background:#15120f;box-shadow:0 0 0 1px rgba(255,255,255,.05);margin-top:12px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:50%;background:#f4efe6;transition:width .4s}
+.evl{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ctl label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
+select,.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);backdrop-filter:blur(10px);padding:0 12px;cursor:pointer;transition:background .2s,transform .15s}
+select option{background:#0d2620;color:#eef7f2}.btn:hover,select:hover{background:rgba(255,255,255,.13)}.btn:active{transform:translateY(1px)}
+.btn{font-weight:600}.btn.main{background:linear-gradient(135deg,#b6f07a,#5fc46b);color:#0b2414;border-color:transparent;box-shadow:0 6px 18px rgba(120,220,100,.28)}.btn.main:hover{background:linear-gradient(135deg,#c4f78d,#6ed57a)}
+.chk{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}.chk .sw{display:flex;align-items:center;min-height:44px;cursor:pointer;position:relative}.chk input{position:absolute;opacity:0}.chk i{width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;transition:background .2s}.chk i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#eef7f2;transition:transform .2s}.chk input:checked+i{background:#5fc46b}.chk input:checked+i::after{transform:translateX(22px)}.chk input:focus-visible+i{outline:3px solid var(--b);outline-offset:2px}
+.ctl .btns{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><!-- Peças: Cburnett (Wikimedia Commons), CC BY-SA 3.0, via cm-chessboard --><defs><symbol id="p-wk" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(5.000000, 5.000000)" stroke="#000000" stroke-width="1.5"> <line x1="15" y1="4.96764706" x2="15" y2="0" /> <line x1="12.8571429" y1="1.76470588" x2="17.1428571" y2="1.76470588" /> <path d="M17.5714286,7.5 C17.5714286,7.5 16.7142857,5.29411765 15,5.29411765 C13.2857143,5.29411765 12.4285714,7.5 12.4285714,7.5 C11.1428571,10.1470588 15,16.7647059 15,16.7647059 C15,16.7647059 18.8571429,10.1470588 17.5714286,7.5 Z" fill="#FFFFFF" /> <path d="M5.57142857,27.3529412 C10.2857143,30.4411765 18.8571429,30.4411765 23.5714286,27.3529412 L23.5714286,21.1764706 C23.5714286,21.1764706 31.2857143,17.2058824 28.7142857,11.9117647 C25.2857143,6.17647059 17.1428571,8.82352941 15,15.4411765 L15,18.5294118 L15,15.4411765 C12,8.82352941 3.85714286,6.17647059 1.28571429,11.9117647 C-1.28571429,17.2058824 5.57142857,20.7352941 5.57142857,20.7352941 L5.57142857,27.3529412 Z" fill="#FFFFFF" /> <path d="M5.57142857,21.1764706 C10.2857143,18.5294118 18.8571429,18.5294118 23.5714286,21.1764706" fill-opacity="0" fill="#000000" /> <path d="M5.57142857,24.2647059 C10.2857143,21.6176471 18.8571429,21.6176471 23.5714286,24.2647059" fill-opacity="0" fill="#000000" stroke-linecap="square" /> <path d="M5.57142857,27.3529412 C10.2857143,24.7058824 18.8571429,24.7058824 23.5714286,27.3529412" fill-opacity="0" fill="#000000" /> </g> </symbol><symbol id="p-wq" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(4.000000, 5.000000)" stroke="#000000" stroke-width="1.5"> <path d="M3.45945946,6.2 C3.45945946,7.17833299 2.68503308,7.97142857 1.72972973,7.97142857 C0.774426379,7.97142857 0,7.17833299 0,6.2 C0,5.22166701 0.774426379,4.42857143 1.72972973,4.42857143 C2.68503308,4.42857143 3.45945946,5.22166701 3.45945946,6.2 Z" fill="#FFFFFF" /> <path d="M17.7297297,2.21428571 C17.7297297,3.1926187 16.9553034,3.98571429 16,3.98571429 C15.0446966,3.98571429 14.2702703,3.1926187 14.2702703,2.21428571 C14.2702703,1.23595273 15.0446966,0.442857143 16,0.442857143 C16.9553034,0.442857143 17.7297297,1.23595273 17.7297297,2.21428571 Z" fill="#FFFFFF" /> <path d="M32,6.2 C32,7.17833299 31.2255736,7.97142857 30.2702703,7.97142857 C29.3149669,7.97142857 28.5405405,7.17833299 28.5405405,6.2 C28.5405405,5.22166701 29.3149669,4.42857143 30.2702703,4.42857143 C31.2255736,4.42857143 32,5.22166701 32,6.2 Z" fill="#FFFFFF" /> <path d="M10.3783784,3.1 C10.3783784,4.07833299 9.603952,4.87142857 8.64864865,4.87142857 C7.6933453,4.87142857 6.91891892,4.07833299 6.91891892,3.1 C6.91891892,2.12166701 7.6933453,1.32857143 8.64864865,1.32857143 C9.603952,1.32857143 10.3783784,2.12166701 10.3783784,3.1 Z" fill="#FFFFFF" /> <path d="M25.0810811,3.54285714 C25.0810811,4.52119013 24.3066547,5.31428571 23.3513514,5.31428571 C22.396048,5.31428571 21.6216216,4.52119013 21.6216216,3.54285714 C21.6216216,2.56452416 22.396048,1.77142857 23.3513514,1.77142857 C24.3066547,1.77142857 25.0810811,2.56452416 25.0810811,3.54285714 Z" fill="#FFFFFF" /> <path d="M4.32432432,18.6 C11.6756757,17.2714286 22.4864865,17.2714286 27.6756757,18.6 L29.4054054,7.97142857 L23.3513514,17.7142857 L23.3513514,5.31428571 L18.5945946,17.2714286 L16,3.98571429 L13.4054054,17.2714286 L8.64864865,4.87142857 L8.64864865,17.7142857 L2.59459459,7.97142857 L4.32432432,18.6 Z" fill="#FFFFFF" /> <path d="M4.32432432,18.6 C4.32432432,20.3714286 5.62162162,20.3714286 6.48648649,22.1428571 C7.35135135,23.4714286 7.35135135,23.0285714 6.91891892,25.2428571 C5.62162162,26.1285714 5.62162162,27.4571429 5.62162162,27.4571429 C4.32432432,28.7857143 6.05405405,29.6714286 6.05405405,29.6714286 C11.6756757,30.5571429 20.3243243,30.5571429 25.9459459,29.6714286 C25.9459459,29.6714286 27.2432432,28.7857143 25.9459459,27.4571429 C25.9459459,27.4571429 26.3783784,26.1285714 25.0810811,25.2428571 C24.6486486,23.0285714 24.6486486,23.4714286 25.5135135,22.1428571 C26.3783784,20.3714286 27.6756757,20.3714286 27.6756757,18.6 C20.3243243,17.2714286 11.6756757,17.2714286 4.32432432,18.6 Z" fill="#FFFFFF" /> <path d="M6.48648649,22.1428571 C9.51351351,21.2571429 22.4864865,21.2571429 25.5135135,22.1428571" /> <path d="M6.91891892,25.2428571 C12.1081081,24.3571429 19.8918919,24.3571429 25.0810811,25.2428571" /> </g> </symbol><symbol id="p-wb" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(6.000000, 5.000000)" stroke="#000000" stroke-width="1.5"> <g fill="#FFFFFF"> <path d="M2.54545455,27.3529412 C5.42181818,26.4970588 11.1236364,27.7323529 14,25.5882353 C16.8763636,27.7323529 22.5781818,26.4970588 25.4545455,27.3529412 C25.4545455,27.3529412 26.8545455,27.8294118 28,29.1176471 C27.4230303,29.9735294 26.6,29.9911765 25.4545455,29.5588235 C22.5781818,28.7029412 16.8763636,29.9647059 14,28.6764706 C11.1236364,29.9647059 5.42181818,28.7029412 2.54545455,29.5588235 C1.39660606,29.9911765 0.574424242,29.9735294 0,29.1176471 C1.14884848,27.4058824 2.54545455,27.3529412 2.54545455,27.3529412 Z" /> <path d="M7.63636364,23.8235294 C9.75757576,26.0294118 18.2424242,26.0294118 20.3636364,23.8235294 C20.7878788,22.5 20.3636364,22.0588235 20.3636364,22.0588235 C20.3636364,19.8529412 18.2424242,18.5294118 18.2424242,18.5294118 C22.9090909,17.2058824 23.3333333,8.38235294 14,4.85294118 C4.66666667,8.38235294 5.09090909,17.2058824 9.75757576,18.5294118 C9.75757576,18.5294118 7.63636364,19.8529412 7.63636364,22.0588235 C7.63636364,22.0588235 7.21212121,22.5 7.63636364,23.8235294 Z" /> <path d="M16.1212121,2.64705882 C16.1212121,3.86533401 15.1715131,4.85294118 14,4.85294118 C12.8284869,4.85294118 11.8787879,3.86533401 11.8787879,2.64705882 C11.8787879,1.42878364 12.8284869,0.441176471 14,0.441176471 C15.1715131,0.441176471 16.1212121,1.42878364 16.1212121,2.64705882 Z" /> </g> <path d="M9.75757576,18.5294118 L18.2424242,18.5294118 M7.63636364,22.0588235 L20.3636364,22.0588235 M14,9.26470588 L14,13.6764706 M11.8787879,11.4705882 L16.1212121,11.4705882" /> </g> </symbol><symbol id="p-wn" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(6.000000, 6.000000)" stroke="#000000"> <path d="M13.5757576,2.625 C22.4848485,3.5 27.5757576,9.625 27.1515152,28 L7.63636364,28 C7.63636364,20.125 16.1212121,22.3125 14.4242424,9.625" stroke-width="1.5" fill="#FFFFFF" /> <path d="M15.2727273,9.625 C15.5951515,12.17125 10.5636364,16.07375 8.48484848,17.5 C5.93939394,19.25 6.09212121,21.2975 4.24242424,21 C3.35830303,20.1775 5.43878788,18.34 4.24242424,18.375 C3.39393939,18.375 4.40363636,19.45125 3.39393939,20.125 C2.54545455,20.125 -0.00254545455,21 -1.90580876e-06,16.625 C-1.90580876e-06,14.875 5.09090909,6.125 5.09090909,6.125 C5.09090909,6.125 6.69454545,4.4625 6.78787879,3.0625 C6.16848485,2.19275 6.36363636,1.3125 6.36363636,0.4375 C7.21212121,-0.4375 8.90909091,2.625 8.90909091,2.625 L10.6060606,2.625 C10.6060606,2.625 11.2678788,0.882 12.7272727,0 C13.5757576,0 13.5757576,2.625 13.5757576,2.625" stroke-width="1.5" fill="#FFFFFF" /> <path d="M2.96969697,16.1875 C2.96969697,16.4291246 2.77975717,16.625 2.54545455,16.625 C2.31115192,16.625 2.12121212,16.4291246 2.12121212,16.1875 C2.12121212,15.9458754 2.31115192,15.75 2.54545455,15.75 C2.77975717,15.75 2.96969697,15.9458754 2.96969697,16.1875 Z" stroke-width="1.5" fill="#000000" /> <path d="M7.6363543,7.4375 C7.6363543,8.16235779 7.44641868,8.74997112 7.21212121,8.74997112 C6.97782375,8.74997112 6.78788812,8.16235779 6.78788812,7.4375 C6.78788812,6.71264221 6.97782375,6.12502888 7.21212121,6.12502888 C7.44641868,6.12502888 7.6363543,6.71264221 7.6363543,7.4375 L7.6363543,7.4375 Z" stroke-width="1.499967" fill="#000000" transform="translate(7.212121, 7.437500) rotate(30.000728) translate(-7.212121, -7.437500) " /> </g> </symbol><symbol id="p-wr" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(9.000000, 8.000000)" stroke="#000000" stroke-width="1.5"> <polygon fill="#FFFFFF" points="0 26 22 26 22 23.4 0 23.4" /> <polygon fill="#FFFFFF" points="2.44444444 23.4 2.44444444 19.9333333 19.5555556 19.9333333 19.5555556 23.4" /> <polyline fill="#FFFFFF" points="1.62962963 4.33333333 1.62962963 0 4.88888889 0 4.88888889 1.73333333 8.96296296 1.73333333 8.96296296 0 13.037037 0 13.037037 1.73333333 17.1111111 1.73333333 17.1111111 0 20.3703704 0 20.3703704 4.33333333" /> <polyline fill="#FFFFFF" points="20.3703704 4.33333333 17.9259259 6.93333333 4.07407407 6.93333333 1.62962963 4.33333333" /> <polyline fill="#FFFFFF" points="17.9259259 6.93333333 17.9259259 17.7666667 4.07407407 17.7666667 4.07407407 6.93333333" /> <polyline fill="#FFFFFF" points="17.9259259 17.7666667 19.1481481 19.9333333 2.85185185 19.9333333 4.07407407 17.7666667" /> <line x1="1.62962963" y1="4.33333333" x2="20.3703704" y2="4.33333333" /> </g> </symbol><symbol id="p-wp" viewBox="0 0 40 40"><g transform="translate(10.000000, 9.000000)" fill="#FFFFFF" stroke="#000000" stroke-linecap="round" stroke-width="1.5"> <path d="M10,0 C8.15833333,0 6.66666667,1.50129032 6.66666667,3.35483871 C6.66666667,4.10129032 6.90833333,4.78903226 7.31666667,5.35096774 C5.69166667,6.29032258 4.58333333,8.04322581 4.58333333,10.0645161 C4.58333333,11.7670968 5.36666667,13.2851613 6.59166667,14.2832258 C4.09166667,15.1722581 0.416666667,18.9380645 0.416666667,25.5806452 L19.5833333,25.5806452 C19.5833333,18.9380645 15.9083333,15.1722581 13.4083333,14.2832258 C14.6333333,13.2851613 15.4166667,11.7670968 15.4166667,10.0645161 C15.4166667,8.04322581 14.3083333,6.29032258 12.6833333,5.35096774 C13.0916667,4.78903226 13.3333333,4.10129032 13.3333333,3.35483871 C13.3333333,1.50129032 11.8416667,0 10,0 Z" /> </g> </symbol><symbol id="p-bk" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(5.000000, 5.000000)" stroke-width="1.5"> <line x1="15" y1="4.96764706" x2="15" y2="0" stroke="#000000" /> <path d="M15,16.7647059 C15,16.7647059 18.8571429,10.1470588 17.5714286,7.5 C17.5714286,7.5 16.7142857,5.29411765 15,5.29411765 C13.2857143,5.29411765 12.4285714,7.5 12.4285714,7.5 C11.1428571,10.1470588 15,16.7647059 15,16.7647059" stroke="#000000" fill="#000000" /> <path d="M5.57142857,27.3529412 C10.2857143,30.4411765 18.8571429,30.4411765 23.5714286,27.3529412 L23.5714286,21.1764706 C23.5714286,21.1764706 31.2857143,17.2058824 28.7142857,11.9117647 C25.2857143,6.17647059 17.1428571,8.82352941 15,15.4411765 L15,18.5294118 L15,15.4411765 C12,8.82352941 3.85714286,6.17647059 1.28571429,11.9117647 C-1.28571429,17.2058824 5.57142857,20.7352941 5.57142857,20.7352941 L5.57142857,27.3529412 Z" stroke="#000000" fill="#000000" /> <line x1="12.8571429" y1="1.76470588" x2="17.1428571" y2="1.76470588" stroke="#000000" /> <path d="M23.1428571,20.7352941 C23.1428571,20.7352941 30.4285714,17.2058824 28.3114286,12.2205882 C24.9857143,7.05882353 17.1428571,10.5882353 15,16.3235294 L15.0085714,18.1764706 L15,16.3235294 C12.8571429,10.5882353 4.20514286,7.05882353 1.71171429,12.2205882 C-0.428571429,17.2058824 5.87142857,20.1617647 5.87142857,20.1617647" stroke="#FFFFFF" /> <path d="M5.57142857,21.1764706 C10.2857143,18.5294118 18.8571429,18.5294118 23.5714286,21.1764706 M5.57142857,24.2647059 C10.2857143,21.6176471 18.8571429,21.6176471 23.5714286,24.2647059 M5.57142857,27.3529412 C10.2857143,24.7058824 18.8571429,24.7058824 23.5714286,27.3529412" stroke="#FFFFFF" /> </g> </symbol><symbol id="p-bq" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(3.000000, 4.000000)"> <g fill="#000000"> <ellipse cx="2.61538462" cy="6.22222222" rx="2.3974359" ry="2.44444444" /> <ellipse cx="9.58974359" cy="3.55555556" rx="2.3974359" ry="2.44444444" /> <ellipse cx="17" cy="2.66666667" rx="2.3974359" ry="2.44444444" /> <ellipse cx="24.4102564" cy="3.55555556" rx="2.3974359" ry="2.44444444" /> <ellipse cx="31.3846154" cy="6.22222222" rx="2.3974359" ry="2.44444444" /> </g> <path d="M5.23076923,18.6666667 C12.6410256,17.3333333 23.5384615,17.3333333 28.7692308,18.6666667 L30.9487179,7.55555556 L24.4102564,17.7777778 L24.1487179,5.24444444 L19.6153846,17.3333333 L17,4.44444444 L14.3846154,17.3333333 L9.85128205,5.24444444 L9.58974359,17.7777778 L3.05128205,7.55555556 L5.23076923,18.6666667 Z" stroke="#000000" stroke-width="1.5" fill="#000000" /> <path d="M5.23076923,18.6666667 C5.23076923,20.4444444 6.53846154,20.4444444 7.41025641,22.2222222 C8.28205128,23.5555556 8.28205128,23.1111111 7.84615385,25.3333333 C6.53846154,26.2222222 6.53846154,27.5555556 6.53846154,27.5555556 C5.23076923,28.8888889 6.97435897,29.7777778 6.97435897,29.7777778 C12.6410256,30.6666667 21.3589744,30.6666667 27.025641,29.7777778 C27.025641,29.7777778 28.3333333,28.8888889 27.025641,27.5555556 C27.025641,27.5555556 27.4615385,26.2222222 26.1538462,25.3333333 C25.7179487,23.1111111 25.7179487,23.5555556 26.5897436,22.2222222 C27.4615385,20.4444444 28.7692308,20.4444444 28.7692308,18.6666667 C21.3589744,17.3333333 12.6410256,17.3333333 5.23076923,18.6666667 Z" stroke="#000000" stroke-width="1.5" fill="#000000" /> <path d="M6.97435897,29.7777778 C13.4672777,32.080866 20.5327223,32.080866 27.025641,29.7777778" stroke="#000000" stroke-width="1.5" /> <path d="M6.97435897,21.3333333 C13.4672777,19.0302452 20.5327223,19.0302452 27.025641,21.3333333" stroke="#FFFFFF" stroke-width="1.5" /> <line x1="8.28205128" y1="23.5555556" x2="25.7179487" y2="23.5555556" stroke="#FFFFFF" stroke-width="1.5" /> <path d="M7.41025641,26.2222222 C13.6372326,28.3241535 20.3627674,28.3241535 26.5897436,26.2222222" stroke="#FFFFFF" stroke-width="1.5" /> <path d="M6.53846154,28.8888889 C13.2948481,31.4031829 20.7051519,31.4031829 27.4615385,28.8888889" stroke="#FFFFFF" stroke-width="1.5" /> </g> </symbol><symbol id="p-bb" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(6.000000, 5.000000)" stroke-width="1.5"> <g fill="#000000" stroke="#000000"> <path d="M2.54545455,27.3529412 C5.42181818,26.4970588 11.1236364,27.7323529 14,25.5882353 C16.8763636,27.7323529 22.5781818,26.4970588 25.4545455,27.3529412 C25.4545455,27.3529412 26.8545455,27.8294118 28,29.1176471 C27.4230303,29.9735294 26.6,29.9911765 25.4545455,29.5588235 C22.5781818,28.7029412 16.8763636,29.9647059 14,28.6764706 C11.1236364,29.9647059 5.42181818,28.7029412 2.54545455,29.5588235 C1.39660606,29.9911765 0.574424242,29.9735294 0,29.1176471 C1.14884848,27.4058824 2.54545455,27.3529412 2.54545455,27.3529412 Z" /> <path d="M7.63636364,23.8235294 C9.75757576,26.0294118 18.2424242,26.0294118 20.3636364,23.8235294 C20.7878788,22.5 20.3636364,22.0588235 20.3636364,22.0588235 C20.3636364,19.8529412 18.2424242,18.5294118 18.2424242,18.5294118 C22.9090909,17.2058824 23.3333333,8.38235294 14,4.85294118 C4.66666667,8.38235294 5.09090909,17.2058824 9.75757576,18.5294118 C9.75757576,18.5294118 7.63636364,19.8529412 7.63636364,22.0588235 C7.63636364,22.0588235 7.21212121,22.5 7.63636364,23.8235294 Z" /> <path d="M16.1212121,2.64705882 C16.1212121,3.86533401 15.1715131,4.85294118 14,4.85294118 C12.8284869,4.85294118 11.8787879,3.86533401 11.8787879,2.64705882 C11.8787879,1.42878364 12.8284869,0.441176471 14,0.441176471 C15.1715131,0.441176471 16.1212121,1.42878364 16.1212121,2.64705882 Z" /> </g> <path d="M9.75757576,18.5294118 L18.2424242,18.5294118 M7.63636364,22.0588235 L20.3636364,22.0588235 M14,9.26470588 L14,13.6764706 M11.8787879,11.4705882 L16.1212121,11.4705882" stroke="#FFFFFF" /> </g> </symbol><symbol id="p-bn" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(6.000000, 6.000000)"> <path d="M13.5757576,2.63636364 C22.4848485,3.51515152 27.5757576,9.66666667 27.1515152,28.1212121 L7.63636364,28.1212121 C7.63636364,20.2121212 16.1212121,22.4090909 14.4242424,9.66666667" stroke="#000000" stroke-width="1.5" fill="#000000" /> <path d="M15.2727273,9.66666667 C15.5951515,12.2239394 10.5636364,16.1433333 8.48484848,17.5757576 C5.93939394,19.3333333 6.09212121,21.389697 4.24242424,21.0909091 C3.35830303,20.2648485 5.43878788,18.4193939 4.24242424,18.4545455 C3.39393939,18.4545455 4.40363636,19.5354545 3.39393939,20.2121212 C2.54545455,20.2121212 -0.00254545455,21.0909091 -1.90580876e-06,16.6969697 C-1.90580876e-06,14.9393939 5.09090909,6.15151515 5.09090909,6.15151515 C5.09090909,6.15151515 6.69454545,4.48181818 6.78787879,3.07575758 C6.16848485,2.20224242 6.36363636,1.31818182 6.36363636,0.439393939 C7.21212121,-0.439393939 8.90909091,2.63636364 8.90909091,2.63636364 L10.6060606,2.63636364 C10.6060606,2.63636364 11.2678788,0.885818182 12.7272727,0 C13.5757576,0 13.5757576,2.63636364 13.5757576,2.63636364" stroke="#000000" stroke-width="1.5" fill="#000000" /> <path d="M2.96969697,16.2575758 C2.96969697,16.5002463 2.77975717,16.6969697 2.54545455,16.6969697 C2.31115192,16.6969697 2.12121212,16.5002463 2.12121212,16.2575758 C2.12121212,16.0149052 2.31115192,15.8181818 2.54545455,15.8181818 C2.77975717,15.8181818 2.96969697,16.0149052 2.96969697,16.2575758 Z" stroke="#FFFFFF" stroke-width="1.5" fill="#FFFFFF" /> <path d="M7.6363543,7.46969697 C7.6363543,8.19769267 7.44641868,8.78784979 7.21212121,8.78784979 C6.97782375,8.78784979 6.78788812,8.19769267 6.78788812,7.46969697 C6.78788812,6.74170127 6.97782375,6.15154415 7.21212121,6.15154415 C7.44641868,6.15154415 7.6363543,6.74170127 7.6363543,7.46969697 L7.6363543,7.46969697 Z" stroke="#FFFFFF" stroke-width="1.499967" fill="#FFFFFF" transform="translate(7.212121, 7.469697) rotate(30.000728) translate(-7.212121, -7.469697) " /> <path d="M15.7393939,2.98787879 L15.3575758,4.26212121 L15.7818182,4.39393939 C18.4545455,5.27272727 20.5757576,6.58212121 22.4848485,10.3257576 C24.3939394,14.0693939 25.2424242,19.3860606 24.8181818,28.1212121 L24.7757576,28.5606061 L26.6848485,28.5606061 L26.7272727,28.1212121 C27.1515152,19.2806061 25.9806061,13.3136364 23.969697,9.36787879 C21.9587879,5.42212121 19.0569697,3.53272727 16.1721212,3.07575758 L15.7393939,2.98787879 Z" fill="#FFFFFF" /> </g> </symbol><symbol id="p-br" viewBox="0 0 40 40"><g stroke-linecap="round" stroke-linejoin="round" transform="translate(9.000000, 8.000000)"> <polygon stroke="#000000" stroke-width="1.5" fill="#000000" points="0 26 22 26 22 23.4 0 23.4" /> <polygon stroke="#000000" stroke-width="1.5" fill="#000000" points="2.85185185 19.9333333 4.07407407 17.7666667 17.9259259 17.7666667 19.1481481 19.9333333" /> <polygon stroke="#000000" stroke-width="1.5" fill="#000000" points="2.44444444 23.4 2.44444444 19.9333333 19.5555556 19.9333333 19.5555556 23.4" /> <polygon stroke="#000000" stroke-width="1.5" fill="#000000" points="4.07407407 17.7666667 4.07407407 6.5 17.9259259 6.5 17.9259259 17.7666667" /> <polygon stroke="#000000" stroke-width="1.5" fill="#000000" points="4.07407407 6.5 1.62962963 4.33333333 20.3703704 4.33333333 17.9259259 6.5" /> <polygon stroke="#000000" stroke-width="1.5" fill="#000000" points="1.62962963 4.33333333 1.62962963 0 4.88888889 0 4.88888889 1.73333333 8.96296296 1.73333333 8.96296296 0 13.037037 0 13.037037 1.73333333 17.1111111 1.73333333 17.1111111 0 20.3703704 0 20.3703704 4.33333333" /> <polyline stroke="#FFFFFF" points="2.44444444 22.9666667 19.5555556 22.9666667 19.5555556 22.9666667" /> <line x1="3.25925926" y1="19.5" x2="18.7407407" y2="19.5" stroke="#FFFFFF" /> <line x1="4.07407407" y1="17.7666667" x2="17.9259259" y2="17.7666667" stroke="#FFFFFF" /> <line x1="4.07407407" y1="6.5" x2="17.9259259" y2="6.5" stroke="#FFFFFF" /> <line x1="1.62962963" y1="4.33333333" x2="20.3703704" y2="4.33333333" stroke="#FFFFFF" /> </g> </symbol><symbol id="p-bp" viewBox="0 0 40 40"><g transform="translate(10.000000, 8.000000)" fill="#000000" stroke="#000000" stroke-linecap="round" stroke-width="1.5"> <path d="M10,0 C8.15833333,0 6.66666667,1.50129032 6.66666667,3.35483871 C6.66666667,4.10129032 6.90833333,4.78903226 7.31666667,5.35096774 C5.69166667,6.29032258 4.58333333,8.04322581 4.58333333,10.0645161 C4.58333333,11.7670968 5.36666667,13.2851613 6.59166667,14.2832258 C4.09166667,15.1722581 0.416666667,18.9380645 0.416666667,25.5806452 L19.5833333,25.5806452 C19.5833333,18.9380645 15.9083333,15.1722581 13.4083333,14.2832258 C14.6333333,13.2851613 15.4166667,11.7670968 15.4166667,10.0645161 C15.4166667,8.04322581 14.3083333,6.29032258 12.6833333,5.35096774 C13.0916667,4.78903226 13.3333333,4.10129032 13.3333333,3.35483871 C13.3333333,1.50129032 11.8416667,0 10,0 Z" /> </g> </symbol></defs></svg>
+<header class="top"><h1>Treino de xadrez</h1><p>Jogue contra o computador. Antes de cada lance seu, o treinador mostra as duas melhores jogadas e explica por quê.</p></header>
+<main class="wrap">
+<section aria-label="Tabuleiro">
+  <div class="frame"><div class="board" id="board"></div></div>
+  <div class="bar" aria-hidden="true"><i id="evbar"></i></div>
+  <div class="evl"><span>Brancas</span><span id="evtxt">Avaliação: —</span><span>Pretas</span></div>
+  <div class="ctl">
+    <label>Você joga com<select id="side"><option value="w">Brancas</option><option value="b">Pretas</option></select></label>
+    <label>Nível do computador<select id="level"><option value="facil">Fácil</option><option value="medio">Médio</option><option value="forte">Forte</option></select></label>
+    <label>Dicas<select id="mode"><option value="sempre">Sempre visíveis</option><option value="pedir">Só quando eu pedir</option></select></label>
+    <div class="chk"><span style="font-size:13px;color:var(--mute)">Tabuleiro</span><div class="themes" id="themes" role="group" aria-label="Estilo do tabuleiro"></div></div>
+    <label class="chk"><span>Nomes das casas</span><span class="sw"><input type="checkbox" id="names"><i></i></span></label>
+    <div class="btns"><button class="btn main" id="new">Novo jogo</button><button class="btn" id="undo">Desfazer</button><button class="btn" id="flip">Girar</button></div>
+  </div>
+</section>
+
+<style>
+.coach{display:flex;flex-direction:column;gap:16px}
+.status{display:flex;align-items:center;gap:10px;font-family:Outfit,sans-serif;font-size:22px;font-weight:700}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid var(--line)}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--g);animation:sp 0.8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.06)}
+.card h3{font-size:15px;color:var(--mute);font-weight:500;margin-bottom:8px}
+.hint{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.hint:first-of-type{border-top:0;padding-top:2px}
+.rk{grid-row:span 3;width:40px;height:40px;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;font:700 16px Outfit,sans-serif;color:#0f2412}
+.r1{background:var(--g)}.r2{background:var(--b)}
+.mv{font:700 26px/1.1 Outfit,sans-serif;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.ev{font:600 14px "Libre Franklin",sans-serif;color:var(--mute);white-space:nowrap}
+.why{margin:2px 0 0}.pv{font-size:14px;color:var(--mute)}
+.fb{border-left:5px solid var(--line)}.fb.ok{border-left-color:var(--g)}.fb.w{border-left-color:var(--warn)}.fb.x{border-left-color:var(--bad)}
+.fb strong{font-family:Outfit,sans-serif;font-size:20px;display:block}
+.moves{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px;max-height:180px;overflow:auto}
+.moves span b{color:var(--mute);font-weight:400;margin-right:4px}
+.small{font-size:13px;color:var(--mute);margin:0}
+.promo{position:fixed;inset:0;background:rgba(2,10,8,.6);backdrop-filter:blur(6px);display:none;place-items:center;z-index:5}
+.promo.on{display:grid}.promo div{background:#12302a;border:1px solid var(--line);padding:18px;border-radius:12px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.promo p{width:100%;text-align:center;margin:0 0 4px;font-weight:600}
+.promo button{width:68px;height:68px;padding:4px;border-radius:12px;border:1px solid var(--line);background:#efd9b4;cursor:pointer;display:grid;place-items:center}.promo .pc{width:100%;height:100%}
+</style>
+<aside class="coach" aria-live="polite">
+  <div class="status" id="status"><span class="spin"></span><span>Carregando o motor de xadrez…</span></div>
+  <div class="card fb" id="fb" hidden></div>
+  <div class="card"><h3>As duas melhores jogadas agora</h3><div id="hints"><p class="small">As dicas aparecem quando for a sua vez.</p></div></div>
+  <div class="card"><h3>Lances da partida</h3><div class="moves" id="moves"><span class="small">Nenhum lance ainda.</span></div></div>
+  <p class="small" id="eng">Notação em português: R rei, D dama, T torre, B bispo, C cavalo.</p>
+  <p class="small">Peças: Cburnett (Wikimedia Commons), licença CC BY-SA 3.0.</p>
+</aside>
+</main>
+<div class="promo" id="promo"><div><p>Promover para:</p></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const NAME={p:'peão',n:'cavalo',b:'bispo',r:'torre',q:'dama',k:'rei'};
+const ART={p:'o',n:'o',b:'o',r:'a',q:'a',k:'o'};
+const VAL={p:1,n:3,b:3,r:5,q:9,k:100};
+const GLY={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const PT={K:'R',Q:'D',R:'T',B:'B',N:'C'};
+const pt=s=>s.replace(/[KQRBN]/g,c=>PT[c]);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg={side:'w',level:'medio',mode:'sempre',names:true,theme:'madeira'};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('xadrez-treino')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('xadrez-treino',JSON.stringify(cfg))}catch(e){}};
+$('#side').value=cfg.side;$('#level').value=cfg.level;$('#mode').value=cfg.mode;$('#names').checked=cfg.names;
+const game=new Chess();
+let popSq=null,me=cfg.side,flip=false,sel=null,targets=[],lastMove=null,hints=null,show=cfg.mode==='sempre',gen=0,evalW=null,thinking=false;
+
+/* ---------- motor ---------- */
+let sf=null,fallbackOnly=false,running=false,chain=Promise.resolve();
+function startSF(){return new Promise(res=>{
+  try{sf=new Worker(URL.createObjectURL(new Blob(["importScripts('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');"],{type:'application/javascript'})))}catch(e){return res(false)}
+  const t=setTimeout(()=>res(false),25000);
+  sf.onerror=()=>{clearTimeout(t);res(false)};
+  sf.onmessage=e=>{if(String(e.data).includes('uciok')){clearTimeout(t);res(true)}};
+  sf.postMessage('uci');
+})}
+function runSF(fen,n){return new Promise(res=>{
+  const lines=[];running=true;
+  sf.onmessage=e=>{const l=String(e.data);
+    if(l.startsWith('info')&&l.includes(' pv ')){
+      const mp=+((l.match(/ multipv (\d+)/)||[0,1])[1]);const sc=l.match(/ score (cp|mate) (-?\d+)/);if(!sc)return;
+      const v=+sc[2];
+      lines[mp-1]={cp:sc[1]==='cp'?v:(v>0?100000-v*100:-100000-v*100),mate:sc[1]==='mate'?v:null,pv:l.split(' pv ')[1].trim().split(' ')};
+    }else if(l.startsWith('bestmove')){running=false;res(lines.filter(Boolean))}
+  };
+  sf.postMessage('setoption name MultiPV value '+n);sf.postMessage('position fen '+fen);sf.postMessage('go depth 15 movetime 2500');
+})}
+function evalBoard(g){let s=0;const b=g.board();for(let r=0;r<8;r++)for(let f=0;f<8;f++){const p=b[r][f];if(!p)continue;let v=VAL[p.type]*100;if(p.type!=='k')v+=(7-Math.abs(3.5-f)-Math.abs(3.5-r))*(p.type==='p'?4:6);s+=p.color==='w'?v:-v}return g.turn()==='w'?s:-s}
+function nega(g,d,a,b){if(g.in_checkmate())return -99000;if(g.in_draw())return 0;if(!d)return evalBoard(g);
+  const ms=g.moves({verbose:true}).sort((x,y)=>(y.captured?VAL[y.captured]:0)-(x.captured?VAL[x.captured]:0));
+  for(const m of ms){g.move(m);const v=-nega(g,d-1,-b,-a);g.undo();if(v>=b)return v;if(v>a)a=v}return a}
+function fallback(fen,n){return new Promise(res=>setTimeout(()=>{const g=new Chess(fen);
+  const out=g.moves({verbose:true}).map(m=>{g.move(m);const v=-nega(g,2,-1e9,1e9);g.undo();return{cp:v,mate:null,pv:[m.from+m.to+(m.promotion||'')]}});
+  out.sort((x,y)=>y.cp-x.cp);res(out.slice(0,n))},30))}
+function analyze(fen,n){if(running&&sf)sf.postMessage('stop');const job=chain.then(()=>fallbackOnly?fallback(fen,n):runSF(fen,n));chain=job.catch(()=>{});return job}
+
+/* ---------- explicações ---------- */
+const u2m=u=>({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||undefined});
+function flipFen(fen){const p=fen.split(' ');p[1]=p[1]==='w'?'b':'w';p[3]='-';return p.join(' ')}
+function capturesTo(fen,sq){const g=new Chess();if(!g.load(fen))return[];return g.moves({verbose:true}).filter(m=>m.to===sq&&m.captured)}
+const attacksOn=(fen,sq)=>capturesTo(flipFen(fen),sq);
+function hitsFrom(fen,sq){const g=new Chess();if(!g.load(flipFen(fen)))return[];return g.moves({square:sq,verbose:true}).filter(m=>m.captured)}
+function words(cp,mate,turn){
+  if(mate!==null){const win=(mate>0)===(turn==='w');return mate===0?'mate':`mate em ${Math.abs(mate)} para as ${win?'brancas':'pretas'}`}
+  const w=turn==='w'?cp:-cp,a=Math.abs(w)/100,who=w>0?'brancas':'pretas';
+  return a<0.4?'posição equilibrada':a<1.2?`leve vantagem das ${who}`:a<3?`vantagem clara das ${who}`:`vantagem decisiva das ${who}`}
+function fmt(cp,mate,turn){if(mate!==null){const w=turn==='w'?mate:-mate;return (w>0?'+':'-')+'M'+Math.abs(mate)}const w=(turn==='w'?cp:-cp)/100;return (w>0?'+':'')+w.toFixed(1)}
+function pvSan(fen,pv){const g=new Chess(fen),out=[];for(const u of pv.slice(0,6)){const m=g.move(u2m(u));if(!m)break;out.push(pt(m.san))}return out}
+function explain(fen,line){
+  const g=new Chess(fen),turn=g.turn(),num=+fen.split(' ')[5];const m=g.move(u2m(line.pv[0]));if(!m)return{san:'?',text:''};
+  const after=g.fen(),P=NAME[m.piece],o=ART[m.piece],why=[];
+  if(g.in_checkmate())why.push('É xeque-mate: a partida acaba aqui.');
+  if(m.flags.includes('k')||m.flags.includes('q'))why.push('Roca: coloca o rei em segurança e traz a torre para o jogo.');
+  if(m.promotion)why.push(`Promove o peão a ${NAME[m.promotion]}.`);
+  if(m.captured){const back=capturesTo(after,m.to);const gain=VAL[m.captured]-(back.length?VAL[m.piece]:0);
+    why.push(!back.length?`Captura ${ART[m.captured]==='a'?'a':'o'} ${NAME[m.captured]} sem que o adversário possa retomar: ganha material.`:gain>0?`Captura ${ART[m.captured]==='a'?'a':'o'} ${NAME[m.captured]}, que vale mais que ${o==='a'?'a':'o'} seu ${P}: ganha material mesmo com a retomada.`:`Troca: captura ${ART[m.captured]==='a'?'a':'o'} ${NAME[m.captured]}.`)}
+  const threat=attacksOn(fen,m.from).filter(a=>VAL[a.piece]<VAL[m.piece]||!m.captured);
+  if(threat.length&&m.piece!=='p'&&!m.captured)why.push(`Tira ${o==='a'?'a':'o'} ${P} de ${m.from} de uma ameaça.`);
+  if(g.in_check()&&!g.in_checkmate())why.push('Dá xeque, obrigando o adversário a responder.');
+  const tg=hitsFrom(after,m.to).filter(h=>h.captured!=='p'&&h.captured!=='k'&&VAL[h.captured]>VAL[m.piece]);
+  if(tg.length>=2||(tg.length&&g.in_check()))why.push(`Ataque duplo (garfo): ameaça ${g.in_check()?'o rei e ':''}${tg.map(t=>(ART[t.captured]==='a'?'a ':'o ')+NAME[t.captured]).join(' e ')} ao mesmo tempo.`);
+  else if(tg.length)why.push(`Ameaça ${ART[tg[0].captured]==='a'?'a':'o'} ${NAME[tg[0].captured]} em ${tg[0].to}.`);
+  const back=turn==='w'?'1':'8';
+  if((m.piece==='n'||m.piece==='b')&&m.from[1]===back&&num<=15)why.push(`Desenvolve ${o==='a'?'a':'o'} ${P}, saindo da casa inicial.`);
+  if(['d4','e4','d5','e5'].includes(m.to)&&!m.captured)why.push('Ocupa o centro do tabuleiro.');
+  else if(m.piece==='p'&&['c4','c5','f4','f5'].includes(m.to)&&num<=12)why.push('Luta pelo controle do centro.');
+  if(m.piece==='r'&&m.to[1]===(turn==='w'?'7':'2'))why.push('Torre na sétima fileira, atacando os peões adversários.');
+  if(!why.length){const nx=pvSan(fen,line.pv);why.push(nx.length>2?`Lance de preparação: a ideia é continuar com ${nx[2]}.`:'Lance posicional que melhora a coordenação das peças.')}
+  why.push(`Depois dele: ${words(line.cp,line.mate,turn)} (${fmt(line.cp,line.mate,turn)}).`);
+  return{san:pt(m.san),uci:line.pv[0],text:why.join(' '),seq:pvSan(fen,line.pv)}
+}
+
+/* ---------- tabuleiro ---------- */
+function bottom(){return flip?(me==='w'?'b':'w'):me}
+function xy(sq){const f=sq.charCodeAt(0)-97,r=+sq[1];return bottom()==='w'?[f+.5,8-r+.5]:[7-f+.5,r-1+.5]}
+function render(){
+  const b=game.board(),bw=bottom()==='w';let h='';
+  const ck=game.in_check()?game.turn():null;
+  for(let i=0;i<64;i++){const r=bw?i>>3:7-(i>>3),f=bw?i&7:7-(i&7),sq='abcdefgh'[f]+(8-r),p=b[r][f];
+    const c=[(r+f)%2?'d':'l'];if(lastMove&&(lastMove.from===sq||lastMove.to===sq))c.push('last');if(sel===sq)c.push('sel');
+    const t=targets.find(m=>m.to===sq);if(t)c.push('t',p?'tc':'');if(p&&ck&&p.type==='k'&&p.color===ck)c.push('chk');
+    h+=`<button class="sq ${c.join(' ')}" data-sq="${sq}" aria-label="${sq}${p?' '+NAME[p.type]+(p.color==='w'?' branco':' preto'):''}">${cfg.names?`<span class="nm">${sq}</span>`:`${(i>>3)===7?`<span class="co f">${sq[0]}</span>`:''}${(i&7)===0?`<span class="co r">${sq[1]}</span>`:''}`}${p?`<svg class="pc${popSq===sq?' pop':''}" viewBox="0 0 40 40"><use href="#p-${p.color}${p.type}"/></svg>`:''}</button>`}
+  let a='';
+  if(hints&&show&&game.turn()===me){a='<defs>'+['g','b'].map((k,i)=>`<marker id="h${k}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${i?'#2b8fd6':'#5fae1f'}"/></marker>`).join('')+'</defs>';
+    hints.slice().reverse().forEach((hn,j)=>{const i=hints.length-1-j,[x1,y1]=xy(hn.uci.slice(0,2)),[x2,y2]=xy(hn.uci.slice(2,4)),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),k=(L-.32)/L;
+      a+=`<line x1="${x1}" y1="${y1}" x2="${x1+dx*k}" y2="${y1+dy*k}" stroke="${i?'#2b8fd6':'#5fae1f'}" stroke-width="${i?.15:.19}" stroke-linecap="round" opacity=".88" marker-end="url(#h${i?'b':'g'})"/>`})}
+  popSq=null;$('#board').innerHTML=h+`<svg id="arrows" viewBox="0 0 8 8">${a}</svg>`;
+  const hs=game.history();$('#moves').innerHTML=hs.length?hs.reduce((o,s,i)=>i%2?o:o+`<span><b>${i/2+1}.</b>${esc(pt(s))} ${hs[i+1]?esc(pt(hs[i+1])):''}</span>`,''):'<span class="small">Nenhum lance ainda.</span>';
+  if(evalW!==null){const w=Math.max(-99,Math.min(99,evalW.cp/100));$('#evbar').style.width=(50+50*Math.tanh(w/4))+'%';$('#evtxt').textContent='Avaliação: '+evalW.txt}
+  renderHints()}
+function renderHints(){const el=$('#hints');
+  if(game.game_over()){el.innerHTML='<p class="small">A partida terminou. Clique em Novo jogo para jogar de novo.</p>';return}
+  if(game.turn()!==me){el.innerHTML='<p class="small">Aguardando o lance do computador…</p>';return}
+  if(!hints){el.innerHTML='<p class="small">Calculando as melhores jogadas…</p>';return}
+  if(!show){el.innerHTML='<p class="small" style="margin-bottom:10px">Pense primeiro no seu lance. Quando quiser, veja as sugestões.</p><button class="btn main" id="reveal">Mostrar as 2 melhores jogadas</button>';return}
+  el.innerHTML=hints.map((x,i)=>`<div class="hint"><span class="rk r${i+1}">${i+1}ª</span><div class="mv">${esc(x.san)}<span class="ev">${esc(x.ev)}</span></div><p class="why">${esc(x.text)}</p><span class="pv">Sequência provável: ${esc(x.seq.join(' '))}</span></div>`).join('')}
+function setStatus(t,busy,col){$('#status').innerHTML=(busy?'<span class="spin"></span>':`<span class="dot" style="background:${col||'transparent'}"></span>`)+`<span>${esc(t)}</span>`}
+function overText(){if(game.in_checkmate())return game.turn()===me?'Xeque-mate. O computador venceu.':'Xeque-mate! Você venceu.';if(game.in_stalemate())return 'Empate por afogamento.';if(game.in_threefold_repetition())return 'Empate por repetição.';if(game.insufficient_material())return 'Empate: material insuficiente.';return 'Empate.'}
+function turnStatus(){if(game.game_over())return setStatus(overText(),false,'#f3b34c');setStatus(game.in_check()?'Sua vez — você está em xeque!':'Sua vez',false,me==='w'?'#fdfbf6':'#1d1712')}
+
+/* ---------- fluxo do jogo ---------- */
+async function userTurn(){const my=++gen;hints=null;show=cfg.mode==='sempre';render();if(game.game_over())return turnStatus();
+  setStatus('Sua vez — o treinador está analisando…',true);const fen=game.fen(),r=await analyze(fen,2);if(my!==gen)return;
+  hints=r.map(l=>{const e=explain(fen,l);e.cp=l.cp;e.mate=l.mate;e.ev=fmt(l.cp,l.mate,game.turn());return e});
+  if(r[0])evalW={cp:game.turn()==='w'?r[0].cp:-r[0].cp,txt:fmt(r[0].cp,r[0].mate,game.turn())};render();turnStatus()}
+function choose(r){const legal=game.moves({verbose:true});const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  if(!r.length)return rnd(legal);if(cfg.level==='forte')return u2m(r[0].pv[0]);
+  if(cfg.level==='facil'){if(Math.random()<.3)return rnd(legal);return u2m(rnd(r).pv[0])}
+  return u2m(rnd(r.filter(l=>r[0].cp-l.cp<=60)).pv[0])}
+async function engineMove(fb){const my=++gen;render();if(game.game_over()){fb&&fb(null);return turnStatus()}
+  setStatus('O computador está pensando…',true);const fen=game.fen(),r=await analyze(fen,3);if(my!==gen)return;
+  if(r[0])evalW={cp:game.turn()==='w'?r[0].cp:-r[0].cp,txt:fmt(r[0].cp,r[0].mate,game.turn())};fb&&fb(r);
+  setTimeout(()=>{if(my!==gen)return;const m=game.move(choose(r));lastMove=m;popSq=m&&m.to;userTurn()},400)}
+function feedback(mv,before,r){const el=$('#fb');el.hidden=false;const san=pt(mv.san);
+  if(game.in_checkmate()){el.className='card fb ok';el.innerHTML=`<strong>${esc(san)} — xeque-mate!</strong>Parabéns, você venceu a partida.`;return}
+  if(!before||!before.length||!r||!r.length){el.className='card fb';el.innerHTML=`<strong>Você jogou ${esc(san)}</strong>`;return}
+  const uci=mv.from+mv.to+(mv.promotion||''),best=before[0],mine=-r[0].cp,loss=best.cp-mine,big=Math.abs(best.cp)>50000||Math.abs(mine)>50000;
+  let k,t;
+  if(uci===best.uci){k='ok';t='Excelente — era o melhor lance!'}else if(before[1]&&uci===before[1].uci){k='ok';t='Muito bom — a 2ª melhor opção.'}
+  else if(loss<=40){k='ok';t='Bom lance.'}else if(loss<=120){k='w';t='Imprecisão.'}else if(loss<=300){k='x';t='Erro.'}else{k='x';t='Erro grave.'}
+  const lost=k==='ok'?'':!big&&loss>40?` Você perdeu cerca de ${(loss/100).toFixed(1)} ${loss>=150?'peões':'peão'} de vantagem.`:big&&loss>40?' Esse lance mudou o rumo de um mate.':'';
+  const tip=uci===best.uci?'':` O melhor era <b>${esc(best.san)}</b>: ${esc((t0=>t0.charAt(0).toLowerCase()+t0.slice(1))(best.text.split('. ')[0].replace(/\.$/,'')))}.`;
+  el.className='card fb '+k;el.innerHTML=`<strong>${esc(san)}: ${esc(t)}</strong>${esc(lost)}${tip}`}
+function doMove(o){const before=hints;const m=game.move(o);if(!m)return;sel=null;targets=[];lastMove=m;popSq=m.to;hints=null;
+  engineMove(r=>feedback(m,before,r))}
+
+$('#board').addEventListener('click',e=>{const b=e.target.closest('.sq');if(!b||game.game_over()||game.turn()!==me)return;const sq=b.dataset.sq;
+  const t=targets.find(m=>m.to===sq);
+  if(sel&&t){if(t.flags.includes('p'))return askPromo(sel,sq);return doMove({from:sel,to:sq})}
+  const p=game.get(sq);if(p&&p.color===me){sel=sq;targets=game.moves({square:sq,verbose:true})}else{sel=null;targets=[]}render()});
+function askPromo(from,to){const box=$('#promo'),d=box.firstElementChild;d.innerHTML='<p>Promover para:</p>'+['q','r','b','n'].map(k=>`<button data-k="${k}" aria-label="${NAME[k]}"><svg class="pc" viewBox="0 0 40 40"><use href="#p-${me}${k}"/></svg></button>`).join('');
+  box.classList.add('on');d.onclick=e=>{const x=e.target.closest('button');if(!x)return;box.classList.remove('on');doMove({from,to,promotion:x.dataset.k})}}
+$('#hints').addEventListener('click',e=>{if(e.target.id==='reveal'){show=true;render()}});
+function newGame(){gen++;game.reset();sel=null;targets=[];lastMove=null;hints=null;evalW=null;$('#fb').hidden=true;$('#evbar').style.width='50%';$('#evtxt').textContent='Avaliação: —';
+  if(me==='b')engineMove();else userTurn()}
+$('#new').onclick=newGame;
+$('#undo').onclick=()=>{gen++;if(!game.history().length)return;do{game.undo()}while(game.history().length&&game.turn()!==me);
+  sel=null;targets=[];const h=game.history({verbose:true});lastMove=h[h.length-1]||null;$('#fb').hidden=true;if(game.turn()!==me)engineMove();else userTurn()};
+const TH=[['madeira','Madeira'],['torneio','Torneio (verde)'],['oceano','Oceano (azul)'],['ardosia','Ardósia (cinza)'],['ametista','Ametista (lilás)']];
+function drawThemes(){$('#board').dataset.t=cfg.theme;$('.frame').dataset.t=cfg.theme;$('#themes').innerHTML=TH.map(([k,n])=>`<button class="th" data-t="${k}" title="${n}" aria-label="${n}" aria-pressed="${cfg.theme===k}"></button>`).join('')}
+$('#themes').onclick=e=>{const b=e.target.closest('.th');if(!b)return;cfg.theme=b.dataset.t;save();drawThemes()};drawThemes();
+$('#names').onchange=e=>{cfg.names=e.target.checked;save();render()};
+$('#flip').onclick=()=>{flip=!flip;render()};
+$('#side').onchange=e=>{cfg.side=me=e.target.value;save();newGame()};
+$('#level').onchange=e=>{cfg.level=e.target.value;save()};
+$('#mode').onchange=e=>{cfg.mode=e.target.value;save();show=cfg.mode==='sempre';render()};
+render();
+startSF().then(ok=>{if(!ok){fallbackOnly=true;if(sf)try{sf.terminate()}catch(e){}$('#eng').textContent='O Stockfish não carregou neste navegador; usando um motor simplificado (dicas menos precisas). Notação: R rei, D dama, T torre, B bispo, C cavalo.'}
+  else $('#eng').textContent='Motor: Stockfish 10. Notação em português: R rei, D dama, T torre, B bispo, C cavalo.';
+  newGame()});
+}
+</script>
+</body></html>
