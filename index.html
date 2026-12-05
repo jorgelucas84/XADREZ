@@ -59,9 +59,15 @@ button,select{font:inherit;font-size:16px;color:inherit}
 .th{width:40px;height:40px;padding:0;border-radius:10px;border:2px solid transparent;cursor:pointer;overflow:hidden;background:conic-gradient(var(--sd) 0 25%,var(--sl) 0 50%,var(--sd) 0 75%,var(--sl) 0);box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .th[aria-pressed=true]{border-color:#eef7f2;box-shadow:0 0 0 3px rgba(155,225,93,.6)}
 #arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.bar{height:12px;border-radius:6px;background:#15120f;box-shadow:0 0 0 1px rgba(255,255,255,.05);margin-top:12px;overflow:hidden;border:1px solid var(--line)}
+.bw{display:flex;gap:clamp(6px,1.2vw,12px);align-items:stretch}.bw .frame{flex:1}
+.vbar{position:relative;flex:none;width:clamp(16px,2.6vw,26px);border-radius:8px;overflow:hidden;background:linear-gradient(90deg,#26201b,#15110e);box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}
+.vbar i{position:absolute;left:0;right:0;bottom:0;height:50%;background:linear-gradient(90deg,#fffdf8,#e6e0d4);transition:height .5s ease}
+.vbar.flip i{bottom:auto;top:0}
+.vbar::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid rgba(155,225,93,.7)}
+.vbar span{position:absolute;left:0;right:0;text-align:center;font:700 clamp(8px,1.3vw,11px)/1 "Libre Franklin",sans-serif;z-index:1;padding:5px 0}
+.oldbar{height:12px;border-radius:6px;background:#15120f;box-shadow:0 0 0 1px rgba(255,255,255,.05);margin-top:12px;overflow:hidden;border:1px solid var(--line)}
 .bar i{display:block;height:100%;width:50%;background:#f4efe6;transition:width .4s}
-.evl{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-top:4px}
+.evl{color:var(--mute);font-size:14px;margin-top:10px;text-align:center}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .ctl label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:3px}
 select,.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);backdrop-filter:blur(10px);padding:0 12px;cursor:pointer;transition:background .2s,transform .15s}
@@ -74,9 +80,9 @@ select option{background:#0d2620;color:#eef7f2}.btn:hover,select:hover{backgroun
 <header class="top"><h1>Treino de xadrez</h1><p>Jogue contra o computador. Antes de cada lance seu, o treinador mostra as duas melhores jogadas e explica por quê.</p></header>
 <main class="wrap">
 <section aria-label="Tabuleiro">
-  <div class="frame"><div class="board" id="board"></div></div>
-  <div class="bar" aria-hidden="true"><i id="evbar"></i></div>
-  <div class="evl"><span>Brancas</span><span id="evtxt">Avaliação: —</span><span>Pretas</span></div>
+  <div class="bw"><div class="vbar" id="vbar" aria-hidden="true"><i id="evbar"></i><span id="evnum">0.0</span></div>
+  <div class="frame"><div class="board" id="board"></div></div></div>
+  <div class="evl" id="evtxt">Avaliação: —</div>
   <div class="ctl">
     <label>Você joga com<select id="side"><option value="w">Brancas</option><option value="b">Pretas</option></select></label>
     <label>Nível do computador<select id="level"><option value="facil">Fácil</option><option value="medio">Médio</option><option value="forte">Forte</option></select></label>
@@ -222,8 +228,14 @@ function render(){
       a+=`<line x1="${x1}" y1="${y1}" x2="${x1+dx*k}" y2="${y1+dy*k}" stroke="${i?'#2b8fd6':'#5fae1f'}" stroke-width="${i?.15:.19}" stroke-linecap="round" opacity=".88" marker-end="url(#h${i?'b':'g'})"/>`})}
   popSq=null;$('#board').innerHTML=h+`<svg id="arrows" viewBox="0 0 8 8">${a}</svg>`;
   const hs=game.history();$('#moves').innerHTML=hs.length?hs.reduce((o,s,i)=>i%2?o:o+`<span><b>${i/2+1}.</b>${esc(pt(s))} ${hs[i+1]?esc(pt(hs[i+1])):''}</span>`,''):'<span class="small">Nenhum lance ainda.</span>';
-  if(evalW!==null){const w=Math.max(-99,Math.min(99,evalW.cp/100));$('#evbar').style.width=(50+50*Math.tanh(w/4))+'%';$('#evtxt').textContent='Avaliação: '+evalW.txt}
+  drawBar()
   renderHints()}
+function drawBar(){const vb=$('#vbar'),wb=bottom()==='w';vb.classList.toggle('flip',!wb);
+  const cp=evalW?evalW.cp:0,w=Math.max(-99,Math.min(99,cp/100)),pc=50+50*Math.tanh(w/4);$('#evbar').style.height=pc+'%';
+  const n=$('#evnum');n.textContent=evalW?evalW.txt.replace('+',''):'0.0';const wl=cp>=0;
+  n.style.top=wl!==wb?'0':'auto';n.style.bottom=wl===wb?'0':'auto';n.style.color=wl?'#1d1712':'#f4efe6';
+  const a=Math.abs(w),who=w>0?'brancas':'pretas';
+  $('#evtxt').textContent=evalW?`Avaliação: ${evalW.txt} — ${a<0.4?'equilíbrio':a<1.2?'leve vantagem das '+who:a<3?'vantagem clara das '+who:'vantagem decisiva das '+who}`:'Avaliação: —'}
 function renderHints(){const el=$('#hints');
   if(game.game_over()){el.innerHTML='<p class="small">A partida terminou. Clique em Novo jogo para jogar de novo.</p>';return}
   if(game.turn()!==me){el.innerHTML='<p class="small">Aguardando o lance do computador…</p>';return}
@@ -267,7 +279,7 @@ $('#board').addEventListener('click',e=>{const b=e.target.closest('.sq');if(!b||
 function askPromo(from,to){const box=$('#promo'),d=box.firstElementChild;d.innerHTML='<p>Promover para:</p>'+['q','r','b','n'].map(k=>`<button data-k="${k}" aria-label="${NAME[k]}"><svg class="pc" viewBox="0 0 40 40"><use href="#p-${me}${k}"/></svg></button>`).join('');
   box.classList.add('on');d.onclick=e=>{const x=e.target.closest('button');if(!x)return;box.classList.remove('on');doMove({from,to,promotion:x.dataset.k})}}
 $('#hints').addEventListener('click',e=>{if(e.target.id==='reveal'){show=true;render()}});
-function newGame(){gen++;game.reset();sel=null;targets=[];lastMove=null;hints=null;evalW=null;$('#fb').hidden=true;$('#evbar').style.width='50%';$('#evtxt').textContent='Avaliação: —';
+function newGame(){gen++;game.reset();sel=null;targets=[];lastMove=null;hints=null;evalW=null;$('#fb').hidden=true;drawBar();
   if(me==='b')engineMove();else userTurn()}
 $('#new').onclick=newGame;
 $('#undo').onclick=()=>{gen++;if(!game.history().length)return;do{game.undo()}while(game.history().length&&game.turn()!==me);
